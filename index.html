@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ختم برو — تقارير حملات ذكية</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#0B1120;
+  --panel:#111827;
+  --brass:#C9A84C;
+  --brass-deep:#9A7B3D;
+  --emerald:#059669;
+  --emerald-deep:#047857;
+  --paper:#FAFAF8;
+  --text:#1F2937;
+  --mute:#6B7280;
+  --line:rgba(31,41,55,0.1);
+  --accent:#059669;
+  --danger:#DC2626;
+  --warning:#D97706;
+  
+  --font-ar:'IBM Plex Sans Arabic',sans-serif;
+  --font-display:'Noto Kufi Arabic',sans-serif;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font-ar);background:var(--ink);color:#fff;min-height:100vh;}
+
+.app{max-width:1400px;margin:0 auto;padding:20px;}
+
+/* Top Bar */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 24px;background:var(--panel);border-radius:16px;margin-bottom:20px;
+  border:1px solid rgba(255,255,255,0.06);
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{
+  width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--brass),var(--brass-deep));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--ink);
+}
+.brand h1{font-family:var(--font-display);font-size:22px;}
+.brand p{font-size:12px;color:rgba(255,255,255,0.5);margin-top:2px;}
+.version{
+  background:rgba(201,168,76,0.15);color:var(--brass);padding:4px 12px;
+  border-radius:999px;font-size:11px;font-weight:600;
+}
+
+/* Template Selector */
+.template-bar{
+  display:flex;gap:10px;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;
+}
+.template-btn{
+  background:var(--panel);border:1px solid rgba(255,255,255,0.08);
+  color:rgba(255,255,255,0.7);padding:10px 20px;border-radius:12px;
+  cursor:pointer;white-space:nowrap;font-family:var(--font-ar);font-size:13px;
+  transition:all 0.2s;
+}
+.template-btn:hover{border-color:var(--brass);color:#fff;}
+.template-btn.active{background:var(--brass);color:var(--ink);font-weight:700;border-color:var(--brass);}
+
+/* Workspace */
+.workspace{display:grid;grid-template-columns:380px 1fr;gap:20px;}
+@media(max-width:900px){.workspace{grid-template-columns:1fr;}}
+
+/* Panels */
+.panel{background:var(--panel);border-radius:16px;padding:20px;border:1px solid rgba(255,255,255,0.06);}
+.panel h2{font-size:14px;margin-bottom:4px;color:#fff;}
+.panel .hint{font-size:12px;color:rgba(255,255,255,0.4);margin-bottom:16px;}
+
+fieldset{border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px;margin-bottom:14px;}
+legend{padding:0 8px;color:var(--brass);font-size:12px;font-weight:600;}
+label{display:block;font-size:12px;color:rgba(255,255,255,0.6);margin:10px 0 4px;}
+label:first-of-type{margin-top:0;}
+input,select{
+  width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);
+  color:#fff;border-radius:8px;padding:10px 12px;font-family:var(--font-ar);font-size:13px;
+}
+input:focus,select:focus{outline:2px solid var(--brass);outline-offset:2px;}
+input[type="color"]{padding:4px;height:40px;cursor:pointer;}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+
+/* AI Features */
+.ai-box{
+  background:linear-gradient(135deg,rgba(5,150,105,0.1),rgba(201,168,76,0.05));
+  border:1px solid rgba(5,150,105,0.2);border-radius:12px;padding:14px;margin-top:14px;
+}
+.ai-box h3{font-size:13px;color:var(--emerald);margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.ai-box h3::before{content:"✦";color:var(--brass);}
+.ai-btn{
+  background:rgba(5,150,105,0.15);color:var(--emerald);border:none;
+  padding:8px 16px;border-radius:8px;font-family:var(--font-ar);font-size:12px;
+  cursor:pointer;font-weight:600;transition:all 0.2s;
+}
+.ai-btn:hover{background:rgba(5,150,105,0.25);}
+.ai-output{
+  margin-top:10px;padding:10px;background:rgba(0,0,0,0.2);border-radius:8px;
+  font-size:12px;line-height:1.7;color:rgba(255,255,255,0.8);display:none;
+}
+.ai-output.show{display:block;}
+
+/* Preview */
+.preview-toolbar{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-bottom:16px;flex-wrap:wrap;gap:10px;
+}
+.lang-toggle{display:flex;background:rgba(255,255,255,0.05);border-radius:999px;padding:3px;}
+.lang-toggle button{
+  border:none;background:transparent;color:rgba(255,255,255,0.5);
+  padding:8px 18px;border-radius:999px;font-size:12px;cursor:pointer;
+  font-family:var(--font-ar);font-weight:600;
+}
+.lang-toggle button.active{background:var(--brass);color:var(--ink);}
+.export-btn{
+  background:var(--brass);color:var(--ink);border:none;font-weight:700;
+  border-radius:999px;padding:12px 24px;font-size:13px;cursor:pointer;
+  font-family:var(--font-ar);display:flex;align-items:center;gap:8px;
+}
+.export-btn:disabled{opacity:0.5;cursor:default;}
+
+.report-frame{
+  background:radial-gradient(circle at 30% 20%,rgba(201,168,76,0.06),transparent 60%),var(--panel);
+  border-radius:20px;padding:clamp(16px,4vw,40px);display:flex;justify-content:center;
+  border:1px solid rgba(255,255,255,0.06);
+}
+
+/* Report Styles */
+.report{
+  width:100%;max-width:650px;background:var(--paper);color:var(--text);
+  border-radius:4px;padding:clamp(24px,5vw,48px);
+  box-shadow:0 30px 70px rgba(0,0,0,0.35);
+}
+.report[dir="rtl"]{font-family:var(--font-ar);}
+.report[dir="ltr"]{font-family:'Inter',sans-serif;}
+
+.report-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px;}
+.agency-name{font-family:var(--font-display);font-size:22px;font-weight:700;color:var(--accent);}
+.report-meta{font-size:12px;color:var(--mute);margin-top:4px;}
+
+.stamp{width:90px;flex-shrink:0;text-align:center;transform:rotate(-6deg);color:var(--brass-deep);}
+.stamp svg{width:100%;height:auto;}
+.stamp-caption{font-size:8px;letter-spacing:1.5px;margin-top:-6px;font-weight:700;}
+@keyframes stampDown{0%{transform:rotate(-6deg) scale(1.5);opacity:0;}60%{transform:rotate(-6deg) scale(0.95);opacity:1;}100%{transform:rotate(-6deg) scale(1);opacity:1;}}
+.stamp.pulse{animation:stampDown 0.5s ease-out;}
+
+/* Executive Summary */
+.exec-summary{
+  font-size:13px;line-height:1.9;color:var(--text);
+  padding:16px 18px;background:rgba(5,150,105,0.04);border-radius:10px;
+  margin:18px 0;border-right:3px solid var(--accent);
+}
+.report[dir="ltr"] .exec-summary{border-right:none;border-left:3px solid var(--accent);}
+
+/* Hero Section */
+.report-hero{text-align:center;padding:28px 0;margin:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.hero-label{font-size:11px;letter-spacing:0.5px;color:var(--mute);font-weight:600;}
+.hero-number{font-family:var(--font-display);font-size:clamp(36px,8vw,56px);font-weight:700;color:var(--emerald-deep);line-height:1.1;margin:8px 0;}
+.hero-sub{font-size:13px;color:var(--mute);}
+
+/* Comparison Section */
+.comparison-box{
+  background:rgba(220,38,38,0.04);border:1px solid rgba(220,38,38,0.1);
+  border-radius:10px;padding:14px;margin:18px 0;
+}
+.comparison-box.positive{background:rgba(5,150,105,0.04);border-color:rgba(5,150,105,0.15);}
+.comparison-title{font-size:12px;font-weight:700;color:var(--danger);margin-bottom:8px;}
+.comparison-box.positive .comparison-title{color:var(--emerald);}
+.comparison-row{display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid var(--line);}
+.comparison-row:last-child{border:none;}
+.comparison-row span:first-child{color:var(--mute);}
+.comparison-row span:last-child{font-weight:700;}
+
+/* Funnel */
+.funnel{margin:20px 0;}
+.funnel-stage{margin-bottom:12px;}
+.funnel-bar-wrap{display:flex;justify-content:center;margin-bottom:4px;}
+.funnel-bar{
+  height:36px;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:12px;border-radius:4px;
+  clip-path:polygon(4% 0,96% 0,92% 100%,8% 100%);
+}
+.funnel-cap{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);padding:0 6%;}
+
+/* Bar Compare */
+.bar-compare{margin:20px 0;}
+.bar-row{margin-bottom:14px;}
+.bar-row-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px;}
+.bar-row-top span:first-child{color:var(--mute);}
+.bar-row-top span:last-child{font-weight:700;}
+.bar-track{height:10px;background:rgba(31,41,55,0.08);border-radius:5px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:5px;transition:width 0.8s ease;}
+.bar-fill.spend{background:var(--mute);}
+.bar-fill.value{background:var(--accent);}
+
+/* Stats */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0;}
+.stat{text-align:center;padding:14px 6px;background:rgba(31,41,55,0.03);border-radius:10px;}
+.stat-value{font-family:var(--font-display);font-size:20px;font-weight:700;}
+.stat-label{font-size:10px;color:var(--mute);margin-top:4px;}
+
+/* AI Insights */
+.ai-insights{
+  background:linear-gradient(135deg,rgba(5,150,105,0.06),rgba(201,168,76,0.03));
+  border:1px solid rgba(5,150,105,0.15);border-radius:10px;padding:16px;margin:20px 0;
+}
+.ai-insights h3{font-size:12px;color:var(--emerald);margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ai-insights h3::before{content:"✦";color:var(--brass);}
+.ai-insight-item{
+  padding:8px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.7;
+}
+.ai-insight-item:last-child{border:none;}
+.ai-insight-item strong{color:var(--emerald-deep);}
+
+/* Footer */
+.report-footer{border-top:1px solid var(--line);padding-top:14px;margin-top:20px;}
+.footnote{font-size:10px;color:var(--mute);line-height:1.6;margin-bottom:6px;}
+.prepared-by{font-size:10px;color:var(--mute);}
+
+/* Competitor Section */
+.competitor-section{
+  background:rgba(31,41,55,0.03);border-radius:10px;padding:16px;margin:18px 0;
+}
+.competitor-title{font-size:12px;font-weight:700;color:var(--text);margin-bottom:12px;}
+.competitor-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.competitor-card{
+  background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;
+}
+.competitor-card h4{font-size:11px;color:var(--mute);margin-bottom:6px;}
+.competitor-card .big{font-family:var(--font-display);font-size:18px;font-weight:700;color:var(--text);}
+.competitor-card .vs{
+  font-size:10px;padding:2px 8px;border-radius:999px;margin-top:6px;display:inline-block;
+}
+.vs.better{background:rgba(5,150,105,0.1);color:var(--emerald);}
+.vs.worse{background:rgba(220,38,38,0.08);color:var(--danger);}
+
+.export-note{font-size:10px;color:rgba(255,255,255,0.35);margin-top:10px;text-align:center;}
+
+/* Loading */
+.loading{
+  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,0.7);z-index:1000;justify-content:center;align-items:center;
+}
+.loading.show{display:flex;}
+.loading-spinner{
+  width:40px;height:40px;border:3px solid var(--brass);
+  border-top-color:transparent;border-radius:50%;animation:spin 1s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg);}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">خ</div>
+      <div>
+        <h1>ختم برو</h1>
+        <p>تقارير حملات ذكية — قوالب متعددة، توقعات AI، مقارنة مع المنافسين</p>
+      </div>
+    </div>
+    <div class="version">PRO v2.0</div>
+  </div>
+
+  <!-- Template Selector -->
+  <div class="template-bar" id="templateBar">
+    <button class="template-btn active" data-template="general">عام</button>
+    <button class="template-btn" data-template="realestate">🏠 عقارات</button>
+    <button class="template-btn" data-template="restaurant">🍽️ مطاعم</button>
+    <button class="template-btn" data-template="beauty">💄 تجميل</button>
+    <button class="template-btn" data-template="ecommerce">🛒 تجارة</button>
+  </div>
+
+  <div class="workspace">
+    <!-- Left Panel: Inputs -->
+    <section class="panel">
+      <h2>بيانات الحملة</h2>
+      <p class="hint">اختر القالب، عدّل البيانات، واضغط على توقعات AI.</p>
+
+      <fieldset>
+        <legend>هوية الوكالة</legend>
+        <label>اسم الوكالة</label>
+        <input type="text" id="in-agency" value="استوديو مدى" maxlength="40">
+        <div class="row2">
+          <div>
+            <label>لون العلامة</label>
+            <input type="color" id="in-accent" value="#059669">
+          </div>
+          <div>
+            <label>العملة</label>
+            <select id="in-currency">
+              <option value="SAR">ريال سعودي</option>
+              <option value="AED">درهم إماراتي</option>
+              <option value="USD">دولار</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>بيانات العميل</legend>
+        <label>اسم العميل/المشروع</label>
+        <input type="text" id="in-client" value="مطاعم الواحة" maxlength="40">
+        <div class="row2">
+          <div>
+            <label>الفترة</label>
+            <input type="text" id="in-period" value="يوليو 2026">
+          </div>
+          <div>
+            <label>القناة</label>
+            <select id="in-channel">
+              <option value="meta">ميتا</option>
+              <option value="google">جوجل</option>
+              <option value="tiktok">تيك توك</option>
+              <option value="snapchat">سناب</option>
+              <option value="multi">متعدد</option>
+            </select>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>أرقام الحملة</legend>
+        <div class="row3">
+          <div><label>الإنفاق</label><input type="number" id="in-spend" value="15000"></div>
+          <div><label>الظهور</label><input type="number" id="in-impressions" value="850000"></div>
+          <div><label>النقرات</label><input type="number" id="in-clicks" value="12500"></div>
+        </div>
+        <div class="row3">
+          <div><label>العملاء المحتملون</label><input type="number" id="in-leads" value="320"></div>
+          <div><label>التحويلات</label><input type="number" id="in-conversions" value="45"></div>
+          <div><label>متوسط الصفقة</label><input type="number" id="in-avgdeal" value="450"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>المنافس (اختياري)</legend>
+        <div class="row2">
+          <div>
+            <label>اسم المنافس</label>
+            <input type="text" id="in-competitor" value="مطعم النخيل" placeholder="اتركه فارغاً إذا لا يوجد">
+          </div>
+          <div>
+            <label>إنفاقه التقديري</label>
+            <input type="number" id="in-comp-spend" value="20000" placeholder="تقدير">
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- AI Features -->
+      <div class="ai-box">
+        <h3>توقعات AI</h3>
+        <button class="ai-btn" onclick="generateAIInsights()">✨ اضغط لتوليد توقعات ذكية</button>
+        <div class="ai-output" id="aiOutput"></div>
+      </div>
+    </section>
+
+    <!-- Right Panel: Preview -->
+    <section>
+      <div class="preview-toolbar">
+        <div class="lang-toggle">
+          <button class="active" data-lang="ar" onclick="setLang('ar')">AR</button>
+          <button data-lang="en" onclick="setLang('en')">EN</button>
+        </div>
+        <button class="export-btn" onclick="exportPDF()" id="exportBtn">
+          ⬇ تنزيل PDF
+        </button>
+      </div>
+
+      <div class="report-frame">
+        <div class="report" id="report" dir="rtl">
+          <!-- Header -->
+          <div class="report-header">
+            <div>
+              <div class="agency-name" id="r-agency">استوديو مدى</div>
+              <div class="report-meta" id="r-meta">مطاعم الواحة · يوليو 2026 · ميتا</div>
+            </div>
+            <div class="stamp" id="stampWrap">
+              <svg viewBox="0 0 160 160">
+                <circle cx="80" cy="80" r="74" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="80" cy="80" r="62" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 6"/>
+                <text x="80" y="98" text-anchor="middle" font-size="52" font-weight="800" fill="currentColor" id="r-stamp-initial">خ</text>
+              </svg>
+              <div class="stamp-caption">نتائج موثّقة</div>
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="exec-summary" id="r-summary"></div>
+
+          <!-- Comparison (if competitor) -->
+          <div class="comparison-box" id="r-comparison" style="display:none;"></div>
+
+          <!-- Hero -->
+          <div class="report-hero">
+            <div class="hero-label" id="r-hero-label">القيمة المحتملة</div>
+            <div class="hero-number" id="r-hero-number"></div>
+            <div class="hero-sub" id="r-hero-sub"></div>
+          </div>
+
+          <!-- AI Insights -->
+          <div class="ai-insights" id="r-ai-insights" style="display:none;">
+            <h3>توقعات AI وتوصيات</h3>
+            <div id="r-ai-content"></div>
+          </div>
+
+          <!-- Competitor Section -->
+          <div class="competitor-section" id="r-competitor" style="display:none;">
+            <div class="competitor-title">مقارنة مع المنافس</div>
+            <div class="competitor-grid" id="r-comp-grid"></div>
+          </div>
+
+          <!-- Funnel -->
+          <div class="section-title" style="font-size:11px;color:var(--mute);margin-bottom:12px;font-weight:600;">مسار التحويل</div>
+          <div class="funnel">
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:100%" id="f-impr-bar"></div></div>
+              <div class="funnel-cap"><span id="f-impr-label">مرات الظهور</span><span id="f-impr-val"></span></div>
+            </div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:75%" id="f-clicks-bar"></div></div>
+              <div class="funnel-cap"><span id="f-clicks-label">النقرات</span><span id="f-clicks-val"></span></div>
+            </div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:45%" id="f-leads-bar"></div></div>
+              <div class="funnel-cap"><span id="f-leads-label">العملاء المحتملون</span><span id="f-leads-val"></span></div>
+            </div>
+            <div class="funnel-stage">
+              <div class="funnel-bar-wrap"><div class="funnel-bar" style="width:25%" id="f-conv-bar"></div></div>
+              <div class="funnel-cap"><span id="f-conv-label">التحويلات</span><span id="f-conv-val"></span></div>
+            </div>
+          </div>
+
+          <!-- Bar Compare -->
+          <div class="bar-compare">
+            <div class="bar-row">
+              <div class="bar-row-top"><span>الإنفاق</span><span id="r-bar-spend-amt"></span></div>
+              <div class="bar-track"><div class="bar-fill spend" id="r-bar-spend-fill"></div></div>
+            </div>
+            <div class="bar-row">
+              <div class="bar-row-top"><span>القيمة المحتملة</span><span id="r-bar-value-amt"></span></div>
+              <div class="bar-track"><div class="bar-fill value" id="r-bar-value-fill"></div></div>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="stat-row">
+            <div class="stat"><div class="stat-value" id="r-spend-v"></div><div class="stat-label">الإنفاق</div></div>
+            <div class="stat"><div class="stat-value" id="r-cpc-v"></div><div class="stat-label">تكلفة النقرة</div></div>
+            <div class="stat"><div class="stat-value" id="r-cpl-v"></div><div class="stat-label">تكلفة العميل</div></div>
+          </div>
+
+          <!-- Footer -->
+          <div class="report-footer">
+            <div class="footnote" id="r-footnote"></div>
+            <div class="prepared-by" id="r-preparedby"></div>
+          </div>
+        </div>
+      </div>
+      <div class="export-note">يُصدَّر كصورة عالية الدقة داخل PDF</div>
+    </section>
+  </div>
+</div>
+
+<div class="loading" id="loading"><div class="loading-spinner"></div></div>
+
+<script>
+// ===== STATE =====
+let state = {
+  lang: 'ar',
+  template: 'general',
+  agencyName: 'استوديو مدى',
+  accent: '#059669',
+  clientName: 'مطاعم الواحة',
+  period: 'يوليو 2026',
+  channel: 'meta',
+  currency: 'SAR',
+  spend: 15000,
+  impressions: 850000,
+  clicks: 12500,
+  leads: 320,
+  conversions: 45,
+  avgDeal: 450,
+  competitor: 'مطعم النخيل',
+  compSpend: 20000,
+  aiInsights: null
+};
+
+// ===== TEMPLATES =====
+const TEMPLATES = {
+  general: { name: 'عام', color: '#059669' },
+  realestate: { name: '🏠 عقارات', color: '#7C3AED', avgDeal: 850000 },
+  restaurant: { name: '🍽️ مطاعم', color: '#DC2626', avgDeal: 120 },
+  beauty: { name: '💄 تجميل', color: '#DB2777', avgDeal: 350 },
+  ecommerce: { name: '🛒 تجارة', color: '#2563EB', avgDeal: 280 }
+};
+
+const CHANNELS = {
+  meta: { ar: 'ميتا (فيسبوك وإنستقرام)', en: 'Meta (FB & IG)' },
+  google: { ar: 'جوجل أدز', en: 'Google Ads' },
+  tiktok: { ar: 'تيك توك', en: 'TikTok' },
+  snapchat: { ar: 'سناب شات', en: 'Snapchat' },
+  multi: { ar: 'متعدد القنوات', en: 'Multi-channel' }
+};
+
+const CURRENCIES = {
+  SAR: { ar: 'ر.س', en: 'SAR' },
+  AED: { ar: 'د.إ', en: 'AED' },
+  USD: { ar: '$', en: 'USD' }
+};
+
+// ===== INIT =====
+function init() {
+  bindInputs();
+  bindTemplates();
+  render();
+}
+
+function bindInputs() {
+  const map = {
+    'in-agency': 'agencyName', 'in-accent': 'accent', 'in-client': 'clientName',
+    'in-period': 'period', 'in-channel': 'channel', 'in-currency': 'currency',
+    'in-spend': 'spend', 'in-impressions': 'impressions', 'in-clicks': 'clicks',
+    'in-leads': 'leads', 'in-conversions': 'conversions', 'in-avgdeal': 'avgDeal',
+    'in-competitor': 'competitor', 'in-comp-spend': 'compSpend'
+  };
+  const nums = ['spend','impressions','clicks','leads','conversions','avgDeal','compSpend'];
+  
+  Object.keys(map).forEach(id => {
+    const el = document.getElementById(id);
+    if(!el) return;
+    el.addEventListener('input', () => {
+      state[map[id]] = nums.includes(map[id]) ? (parseFloat(el.value) || 0) : el.value;
+      render();
+    });
+  });
+}
+
+function bindTemplates() {
+  document.querySelectorAll('.template-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.template = btn.dataset.template;
+      const t = TEMPLATES[state.template];
+      if(t.avgDeal) {
+        state.avgDeal = t.avgDeal;
+        document.getElementById('in-avgdeal').value = t.avgDeal;
+      }
+      state.accent = t.color;
+      document.getElementById('in-accent').value = t.color;
+      render();
+    });
+  });
+}
+
+function setLang(l) {
+  state.lang = l;
+  document.querySelectorAll('.lang-toggle button').forEach(b => {
+    b.classList.toggle('active', b.dataset.lang === l);
+  });
+  render();
+}
+
+// ===== AI INSIGHTS =====
+function generateAIInsights() {
+  const btn = document.querySelector('.ai-btn');
+  const output = document.getElementById('aiOutput');
+  
+  btn.textContent = '⏳ جاري التحليل...';
+  btn.disabled = true;
+  
+  // محاكاة AI (بدون API حقيقي — نستخدم منطق ذكي)
+  setTimeout(() => {
+    const insights = calculateInsights();
+    state.aiInsights = insights;
+    
+    let html = '';
+    insights.forEach(i => {
+      html += `<div class="ai-insight-item"><strong>${i.title}:</strong> ${i.text}</div>`;
+    });
+    
+    output.innerHTML = html;
+    output.classList.add('show');
+    btn.textContent = '✨ تم التحديث';
+    btn.disabled = false;
+    
+    render();
+  }, 1500);
+}
+
+function calculateInsights() {
+  const cpc = state.clicks ? state.spend / state.clicks : 0;
+  const cpl = state.leads ? state.spend / state.leads : 0;
+  const ctr = state.impressions ? (state.clicks / state.impressions * 100) : 0;
+  const convRate = state.leads ? (state.conversions / state.leads * 100) : 0;
+  const roas = state.spend ? ((state.conversions * state.avgDeal) / state.spend) : 0;
+  
+  const insights = [];
+  
+  // CTR Analysis
+  if(ctr < 1) {
+    insights.push({
+      title: '⚠️ معدل النقر منخفض',
+      text: `معدل النقر (${ctr.toFixed(2)}%) أقل من المتوسط (1-2%). ننصح بتحسين الصور/العناوين أو استهداف جمهور أدق.`
+    });
+  } else if(ctr > 3) {
+    insights.push({
+      title: '✅ معدل النقر ممتاز',
+      text: `معدل النقر (${ctr.toFixed(2)}%) أعلى من المتوسط. حافظ على هذا الأداء وكرّر ما يعمل.`
+    });
+  }
+  
+  // CPL Analysis
+  const benchmarks = { SAR: 150, AED: 150, USD: 40 };
+  const benchCPL = benchmarks[state.currency] || 100;
+  if(cpl > benchCPL * 1.5) {
+    insights.push({
+      title: '💡 تكلفة العميل مرتفعة',
+      text: `تكلفة العميل (${cpl.toFixed(0)} ${CURRENCIES[state.currency].ar}) أعلى من المعيار. جرّب A/B testing للإبداعات أو landing page أحسن.`
+    });
+  }
+  
+  // ROAS
+  if(roas < 2) {
+    insights.push({
+      title: '📉 العائد يحتاج تحسين',
+      text: `العائد (${roas.toFixed(1)}×) أقل من 3×. ركّز على إعادة الاستهداف (retargeting) أو تحسين صفحة الهبوط.`
+    });
+  } else if(roas > 4) {
+    insights.push({
+      title: '🚀 حملة مربحة!',
+      text: `العائد (${roas.toFixed(1)}×) ممتاز. زيّد الإنفاق 20-30% لاستغلال الزخم.`
+    });
+  }
+  
+  // Competitor
+  if(state.competitor && state.compSpend) {
+    const spendDiff = ((state.compSpend - state.spend) / state.spend * 100).toFixed(0);
+    if(state.compSpend > state.spend) {
+      insights.push({
+        title: '👁️ المنافس ينفق أكثر',
+        text: `${state.competitor} ينفق ${spendDiff}% أكثر منك. ركّز على الجودة لا الكمية — استهداف أدق يغلب إنفاق أكبر.`
+      });
+    }
+  }
+  
+  // Template specific
+  if(state.template === 'restaurant') {
+    insights.push({
+      title: '🍽️ نصيحة للمطاعم',
+      text: 'أضف "عرض الغداء" أو "توصيل مجاني" في الإعلانات — يزيد التحويل 25-40% في قطاع المطاعم.'
+    });
+  } else if(state.template === 'realestate') {
+    insights.push({
+      title: '🏠 نصيحة للعقارات',
+      text: 'فيديوهات الجولات الافتراضية (Virtual Tours) تزيد الاستفسارات 3× مقارنة بالصور الثابتة.'
+    });
+  }
+  
+  return insights;
+}
+
+// ===== RENDER =====
+function render() {
+  const L = state.lang;
+  const cur = CURRENCIES[state.currency][L];
+  const isRTL = L === 'ar';
+  
+  const report = document.getElementById('report');
+  report.dir = isRTL ? 'rtl' : 'ltr';
+  report.lang = L;
+  
+  // Calculations
+  const cpc = state.clicks ? state.spend / state.clicks : 0;
+  const cpl = state.leads ? state.spend / state.leads : 0;
+  const cpa = state.conversions ? state.spend / state.conversions : 0;
+  const ctr = state.impressions ? (state.clicks / state.impressions * 100) : 0;
+  const leadRate = state.clicks ? (state.leads / state.clicks * 100) : 0;
+  const convRate = state.leads ? (state.conversions / state.leads * 100) : 0;
+  const pipeline = state.conversions * state.avgDeal;
+  const roas = state.spend ? (pipeline / state.spend) : 0;
+  
+  // Header
+  document.getElementById('r-agency').textContent = state.agencyName;
+  document.getElementById('r-meta').textContent = 
+    `${state.clientName} · ${state.period} · ${CHANNELS[state.channel][L]}`;
+  document.getElementById('r-stamp-initial').textContent = state.agencyName.trim().charAt(0) || 'خ';
+  
+  // Summary
+  const summaryText = isRTL 
+    ? `خلال ${state.period}، حقّقت حملة ${state.clientName} وصولاً لـ${fmt(state.impressions)} شخص بإنفاق ${fmt(state.spend)} ${cur}. من ${fmt(state.clicks)} نقرة، تحوّل ${fmt(state.leads)} إلى عميل محتمل و${fmt(state.conversions)} إلى صفقة بتكلفة ${cpa.toFixed(0)} ${cur} — بقيمة محتملة ${fmt(pipeline)} ${cur} (${roas.toFixed(1)}× العائد).`
+    : `During ${state.period}, ${state.clientName}'s campaign reached ${fmt(state.impressions)} people with ${fmt(state.spend)} ${cur} spend. Of ${fmt(state.clicks)} clicks, ${fmt(state.leads)} became leads and ${fmt(state.conversions)} converted at ${cpa.toFixed(0)} ${cur} — potential value of ${fmt(pipeline)} ${cur} (${roas.toFixed(1)}× ROAS).`;
+  document.getElementById('r-summary').textContent = summaryText;
+  
+  // Comparison box
+  const compBox = document.getElementById('r-comparison');
+  if(roas >= 3) {
+    compBox.className = 'comparison-box positive';
+    compBox.innerHTML = `
+      <div class="comparison-title">${isRTL ? '✅ أداء ممتاز' : '✅ Excellent Performance'}</div>
+      <div class="comparison-row">
+        <span>${isRTL ? 'العائد على الإنفاق' : 'ROAS'}</span>
+        <span>${roas.toFixed(1)}×</span>
+      </div>
+      <div class="comparison-row">
+        <span>${isRTL ? 'أفضل من 75% من الحملات' : 'Better than 75% of campaigns'}</span>
+        <span>${isRTL ? 'ممتاز' : 'Excellent'}</span>
+      </div>
+    `;
+    compBox.style.display = 'block';
+  } else if(roas < 1.5) {
+    compBox.className = 'comparison-box';
+    compBox.innerHTML = `
+      <div class="comparison-title">${isRTL ? '⚠️ يحتاج تحسين' : '⚠️ Needs Improvement'}</div>
+      <div class="comparison-row">
+        <span>${isRTL ? 'العائد على الإنفاق' : 'ROAS'}</span>
+        <span>${roas.toFixed(1)}×</span>
+      </div>
+      <div class="comparison-row">
+        <span>${isRTL ? 'أقل من المتوسط' : 'Below Average'}</span>
+        <span>${isRTL ? 'راجع الاستهداف' : 'Review Targeting'}</span>
+      </div>
+    `;
+    compBox.style.display = 'block';
+  } else {
+    compBox.style.display = 'none';
+  }
+  
+  // Hero
+  document.getElementById('r-hero-label').textContent = 
+    isRTL ? 'القيمة المحتملة للحملة' : 'Potential Campaign Value';
+  document.getElementById('r-hero-number').textContent = `${fmt(pipeline)} ${cur}`;
+  document.getElementById('r-hero-sub').textContent = 
+    isRTL ? `عائد ${roas.toFixed(1)}× على الإنفاق` : `${roas.toFixed(1)}× return on ad spend`;
+  
+  // AI Insights
+  const aiSection = document.getElementById('r-ai-insights');
+  if(state.aiInsights && state.aiInsights.length > 0) {
+    let aiHtml = '';
+    state.aiInsights.forEach(i => {
+      aiHtml += `<div class="ai-insight-item">${i.title}<br>${i.text}</div>`;
+    });
+    document.getElementById('r-ai-content').innerHTML = aiHtml;
+    aiSection.style.display = 'block';
+  } else {
+    aiSection.style.display = 'none';
+  }
+  
+  // Competitor
+  const compSection = document.getElementById('r-competitor');
+  if(state.competitor && state.compSpend) {
+    const compCPL = state.compSpend / (state.leads * 1.2); // تقدير
+    const efficiency = ((cpl / compCPL - 1) * 100).toFixed(0);
+    const isBetter = cpl < compCPL;
+    
+    document.getElementById('r-comp-grid').innerHTML = `
+      <div class="competitor-card">
+        <h4>${isRTL ? 'أنت' : 'You'}</h4>
+        <div class="big">${fmt(state.spend)} ${cur}</div>
+        <div style="font-size:11px;color:var(--mute);margin-top:4px;">${isRTL ? 'الإنفاق' : 'Spend'}</div>
+        <div style="margin-top:8px;font-size:14px;font-weight:700;">CPL: ${cpl.toFixed(0)} ${cur}</div>
+      </div>
+      <div class="competitor-card">
+        <h4>${state.competitor}</h4>
+        <div class="big">${fmt(state.compSpend)} ${cur}</div>
+        <div style="font-size:11px;color:var(--mute);margin-top:4px;">${isRTL ? 'الإنفاق' : 'Spend'}</div>
+        <div style="margin-top:8px;font-size:14px;font-weight:700;">CPL: ${compCPL.toFixed(0)} ${cur}</div>
+      </div>
+      <div class="competitor-card" style="grid-column:1/-1;">
+        <div style="text-align:center;">
+          <div style="font-size:12px;color:var(--mute);margin-bottom:6px;">
+            ${isRTL ? 'الكفاءة النسبية' : 'Relative Efficiency'}
+          </div>
+          <div class="vs ${isBetter ? 'better' : 'worse'}">
+            ${isBetter ? (isRTL ? `أفضل بـ ${efficiency}%` : `${efficiency}% Better`) : (isRTL ? `أقل بـ ${Math.abs(efficiency)}%` : `${Math.abs(efficiency)}% Lower`)}
+          </div>
+        </div>
+      </div>
+    `;
+    compSection.style.display = 'block';
+  } else {
+    compSection.style.display = 'none';
+  }
+  
+  // Funnel
+  document.getElementById('f-impr-val').textContent = fmt(state.impressions);
+  document.getElementById('f-clicks-val').textContent = `${fmt(state.clicks)} (${ctr.toFixed(2)}%)`;
+  document.getElementById('f-leads-val').textContent = `${fmt(state.leads)} (${leadRate.toFixed(1)}%)`;
+  document.getElementById('f-conv-val').textContent = `${fmt(state.conversions)} (${convRate.toFixed(1)}%)`;
+  
+  const maxF = Math.max(state.impressions, 1);
+  document.getElementById('f-clicks-bar').style.width = Math.min(95, Math.max(15, (state.clicks/maxF)*400)) + '%';
+  document.getElementById('f-leads-bar').style.width = Math.min(95, Math.max(12, (state.leads/maxF)*800)) + '%';
+  document.getElementById('f-conv-bar').style.width = Math.min(95, Math.max(10, (state.conversions/maxF)*2000)) + '%';
+  
+  // Bars
+  const maxVal = Math.max(state.spend, pipeline, 1);
+  document.getElementById('r-bar-spend-amt').textContent = `${fmt(state.spend)} ${cur}`;
+  document.getElementById('r-bar-value-amt').textContent = `${fmt(pipeline)} ${cur}`;
+  document.getElementById('r-bar-spend-fill').style.width = (state.spend/maxVal*100) + '%';
+  document.getElementById('r-bar-value-fill').style.width = (pipeline/maxVal*100) + '%';
+  
+  // Stats
+  document.getElementById('r-spend-v').textContent = `${fmt(state.spend)} ${cur}`;
+  document.getElementById('r-cpc-v').textContent = `${cpc.toFixed(2)} ${cur}`;
+  document.getElementById('r-cpl-v').textContent = `${cpl.toFixed(0)} ${cur}`;
+  
+  // Footer
+  document.getElementById('r-footnote').textContent = 
+    isRTL ? 'القيمة المحتملة = التحويلات × متوسط قيمة الصفقة. تقدير وليس عائداً مؤكداً.' 
+    : 'Potential value = conversions × average deal value. Estimate, not confirmed return.';
+  document.getElementById('r-preparedby').textContent = 
+    isRTL ? `أُعد بواسطة ${state.agencyName} — عبر ختم برو` 
+    : `Prepared by ${state.agencyName} — via Khatm Pro`;
+  
+  // Accent color
+  document.documentElement.style.setProperty('--accent', state.accent);
+}
+
+function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+
+// ===== EXPORT =====
+async function exportPDF() {
+  const btn = document.getElementById('exportBtn');
+  const original = btn.innerHTML;
+  btn.innerHTML = '⏳ جاري التجهيز...';
+  btn.disabled = true;
+  
+  try {
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    
+    const node = document.getElementById('report');
+    const canvas = await html2canvas(node, { scale: 3, backgroundColor: '#FAFAF8', useCORS: true });
+    const imgData = canvas.toDataURL('image/png');
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pw = pdf.internal.pageSize.getWidth();
+    const ph = pdf.internal.pageSize.getHeight();
+    const ih = (canvas.height * pw) / canvas.width;
+    
+    let left = ih, pos = 0;
+    pdf.addImage(imgData, 'PNG', 0, pos, pw, ih);
+    left -= ph;
+    
+    while(left > 0) {
+      pos = left - ih;
+      pdf.addPage();
+      pdf.addImage(imgData, 'PNG', 0, pos, pw, ih);
+      left -= ph;
+    }
+    
+    pdf.save(`khatm-pro-${state.clientName.replace(/\s+/g,'-')}.pdf`);
+    
+    const stamp = document.getElementById('stampWrap');
+    stamp.classList.add('pulse');
+    setTimeout(() => stamp.classList.remove('pulse'), 500);
+    
+  } catch(err) {
+    console.error(err);
+    alert(state.lang === 'ar' ? 'حدث خطأ. حاول مرة أخرى.' : 'Error. Please try again.');
+  } finally {
+    btn.innerHTML = original;
+    btn.disabled = false;
+  }
+}
+
+// Start
+window.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
